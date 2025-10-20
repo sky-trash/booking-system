@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Бронирование места - Система Бронирования</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      .reserve-container {
+        max-width: 600px;
+        margin: 0 auto;
+        padding: 40px 20px;
+      }
+
+      .reserve-header {
+        text-align: center;
+        margin-bottom: 40px;
+        color: white;
+      }
+
+      .reserve-header h1 {
+        font-size: 2.5rem;
+        margin-bottom: 10px;
+      }
+
+      .reserve-card {
+        background: white;
+        padding: 40px;
+        border-radius: 20px;
+        box-shadow: var(--shadow-hover);
+        border: 2px solid var(--border-color);
+      }
+
+      .form-group {
+        margin-bottom: 25px;
+      }
+
+      .form-actions {
+        display: flex;
+        gap: 15px;
+        margin-top: 30px;
+      }
+
+      .btn-block {
+        flex: 1;
+      }
+
+      .event-preview {
+        background: var(--bg-color);
+        padding: 20px;
+        border-radius: 12px;
+        margin-top: 15px;
+        border-left: 4px solid var(--primary-color);
+        display: none;
+      }
+
+      .event-preview.active {
+        display: block;
+        animation: slideIn 0.3s ease-out;
+      }
+
+      .preview-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      .event-name {
+        font-weight: 600;
+        font-size: 1.2rem;
+        color: var(--text-color);
+      }
+
+      .event-seats {
+        background: var(--primary-color);
+        color: white;
+        padding: 6px 12px;
+        border-radius: 15px;
+        font-size: 0.9rem;
+      }
+
+      .seats-info {
+        display: flex;
+        gap: 15px;
+        color: var(--text-light);
+      }
+
+      .success-animation {
+        text-align: center;
+        padding: 40px;
+        display: none;
+      }
+
+      .success-animation.active {
+        display: block;
+        animation: fadeIn 0.5s ease-out;
+      }
+
+      .checkmark {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--success-color);
+        margin: 0 auto 20px;
+        position: relative;
+        animation: scaleIn 0.5s ease-out;
+      }
+
+      .checkmark::after {
+        content: "✓";
+        color: white;
+        font-size: 40px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+      }
+
+      @keyframes scaleIn {
+        from {
+          transform: scale(0);
+        }
+        to {
+          transform: scale(1);
+        }
+      }
+
+      .steps {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 30px;
+        position: relative;
+      }
+
+      .steps::before {
+        content: "";
+        position: absolute;
+        top: 20px;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--border-color);
+        z-index: 1;
+      }
+
+      .step {
+        text-align: center;
+        position: relative;
+        z-index: 2;
+      }
+
+      .step-number {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: var(--border-color);
+        color: var(--text-light);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0 auto 10px;
+        font-weight: 600;
+        transition: var(--transition);
+      }
+
+      .step.active .step-number {
+        background: var(--primary-color);
+        color: white;
+      }
+
+      .step.completed .step-number {
+        background: var(--success-color);
+        color: white;
+      }
+
+      .step-label {
+        font-size: 0.9rem;
+        color: var(--text-light);
+      }
+
+      .step.active .step-label {
+        color: var(--primary-color);
+        font-weight: 600;
+      }
+
+      .qr-section {
+        text-align: center;
+        margin-top: 30px;
+        padding: 20px;
+        background: var(--bg-color);
+        border-radius: 12px;
+        display: none;
+      }
+
+      .qr-section.active {
+        display: block;
+      }
+
+      .qr-code {
+        width: 150px;
+        height: 150px;
+        background: #f0f0f0;
+        margin: 0 auto 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        color: var(--text-light);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="reserve-container">
+        <header class="reserve-header">
+          <h1>🎫 Бронирование места</h1>
+          <p>Забронируйте место на ваше любимое мероприятие</p>
+        </header>
+
+        <div class="steps">
+          <div class="step active" id="step1">
+            <div class="step-number">1</div>
+            <div class="step-label">Выбор события</div>
+          </div>
+          <div class="step" id="step2">
+            <div class="step-number">2</div>
+            <div class="step-label">Данные пользователя</div>
+          </div>
+          <div class="step" id="step3">
+            <div class="step-number">3</div>
+            <div class="step-label">Подтверждение</div>
+          </div>
+        </div>
+
+        <div class="reserve-card">
+          <form id="reserveForm">
+            <!-- Шаг 1: Выбор события -->
+            <div class="form-step active" id="step1Content">
+              <h3>📅 Выберите мероприятие</h3>
+              <div class="form-group">
+                <label for="eventSelect">Мероприятие:</label>
+                <select id="eventSelect" required>
+                  <option value="">-- Выберите мероприятие --</option>
+                </select>
+              </div>
+
+              <div class="event-preview" id="eventPreview">
+                <div class="preview-header">
+                  <div class="event-name" id="previewEventName">
+                    Название мероприятия
+                  </div>
+                  <div class="event-seats" id="previewTotalSeats">0 мест</div>
+                </div>
+                <div class="seats-info">
+                  <span class="seats-available"
+                    >✅ <span id="previewAvailableSeats">0</span> доступно</span
+                  >
+                  <span class="seats-booked"
+                    >❌
+                    <span id="previewBookedSeats">0</span> забронировано</span
+                  >
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <a href="/" class="btn-outline btn-block">← Назад</a>
+                <button
+                  type="button"
+                  class="btn-primary btn-block"
+                  onclick="nextStep()"
+                >
+                  Далее →
+                </button>
+              </div>
+            </div>
+
+            <!-- Шаг 2: Данные пользователя -->
+            <div class="form-step" id="step2Content">
+              <h3>👤 Ваши данные</h3>
+              <div class="form-group">
+                <label for="userId">ID пользователя:</label>
+                <input
+                  type="text"
+                  id="userId"
+                  required
+                  placeholder="Введите ваш уникальный ID"
+                />
+                <small
+                  style="
+                    color: var(--text-light);
+                    margin-top: 5px;
+                    display: block;
+                  "
+                >
+                  Это может быть email, номер телефона или любое другое
+                  уникальное значение
+                </small>
+              </div>
+
+              <div class="form-group">
+                <label for="userEmail">Email (опционально):</label>
+                <input
+                  type="email"
+                  id="userEmail"
+                  placeholder="email@example.com"
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="userNotes">Дополнительные пожелания:</label>
+                <textarea
+                  id="userNotes"
+                  placeholder="Особые требования или пожелания..."
+                  rows="3"
+                ></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn-outline btn-block"
+                  onclick="prevStep()"
+                >
+                  ← Назад
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary btn-block"
+                  onclick="nextStep()"
+                >
+                  Продолжить →
+                </button>
+              </div>
+            </div>
+
+            <!-- Шаг 3: Подтверждение -->
+            <div class="form-step" id="step3Content">
+              <h3>✅ Подтверждение бронирования</h3>
+
+              <div class="booking-summary">
+                <div class="summary-item">
+                  <strong>Мероприятие:</strong>
+                  <span id="summaryEventName">-</span>
+                </div>
+                <div class="summary-item">
+                  <strong>ID пользователя:</strong>
+                  <span id="summaryUserId">-</span>
+                </div>
+                <div class="summary-item">
+                  <strong>Email:</strong>
+                  <span id="summaryUserEmail">-</span>
+                </div>
+                <div class="summary-item">
+                  <strong>Дата бронирования:</strong>
+                  <span id="summaryDate">-</span>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="button"
+                  class="btn-outline btn-block"
+                  onclick="prevStep()"
+                >
+                  ← Назад
+                </button>
+                <button type="submit" class="btn-primary btn-block">
+                  🎫 Забронировать
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Успешное бронирование -->
+          <div class="success-animation" id="successAnimation">
+            <div class="checkmark"></div>
+            <h3>Бронирование подтверждено! 🎉</h3>
+            <p>Ваше место успешно забронировано</p>
+            <div id="bookingDetails" style="margin: 20px 0"></div>
+
+            <div class="qr-section" id="qrSection">
+              <h4>QR-код для входа</h4>
+              <div class="qr-code">[QR Code Placeholder]</div>
+              <p>Покажите этот код на входе</p>
+            </div>
+
+            <div class="form-actions" style="margin-top: 30px">
+              <a href="/" class="btn-outline">На главную</a>
+              <button class="btn-primary" onclick="newBooking()">
+                Новое бронирование
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 30px; color: white">
+          <p>
+            Возникли проблемы с бронированием?
+            <a href="/health" style="color: white; text-decoration: underline"
+              >Проверить статус системы</a
+            >
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let currentStep = 1;
+      let selectedEvent = null;
+
+      // Загрузка мероприятий
+      async function loadEvents() {
+        try {
+          const response = await fetch("/api/bookings/events");
+          const data = await response.json();
+
+          if (data.success) {
+            populateEventSelect(data.data);
+          }
+        } catch (error) {
+          console.error("Error loading events:", error);
+        }
+      }
+
+      function populateEventSelect(events) {
+        const select = document.getElementById("eventSelect");
+        select.innerHTML =
+          '<option value="">-- Выберите мероприятие --</option>';
+
+        events.forEach((event) => {
+          const option = document.createElement("option");
+          option.value = event.id;
+          option.textContent = `${event.name} (${event.available_seats} мест доступно)`;
+          option.dataset.event = JSON.stringify(event);
+          select.appendChild(option);
+        });
+
+        // Обработчик изменения выбора
+        select.addEventListener("change", function () {
+          if (this.value) {
+            selectedEvent = JSON.parse(this.selectedOptions[0].dataset.event);
+            showEventPreview(selectedEvent);
+          } else {
+            hideEventPreview();
+          }
+        });
+      }
+
+      function showEventPreview(event) {
+        const preview = document.getElementById("eventPreview");
+        document.getElementById("previewEventName").textContent = event.name;
+        document.getElementById(
+          "previewTotalSeats"
+        ).textContent = `${event.total_seats} мест`;
+        document.getElementById("previewAvailableSeats").textContent =
+          event.available_seats;
+        document.getElementById("previewBookedSeats").textContent =
+          event.booked_seats;
+        preview.classList.add("active");
+      }
+
+      function hideEventPreview() {
+        document.getElementById("eventPreview").classList.remove("active");
+      }
+
+      // Навигация по шагам
+      function nextStep() {
+        if (validateStep(currentStep)) {
+          currentStep++;
+          updateStepsUI();
+        }
+      }
+
+      function prevStep() {
+        currentStep--;
+        updateStepsUI();
+      }
+
+      function updateStepsUI() {
+        // Обновляем шаги
+        document.querySelectorAll(".step").forEach((step, index) => {
+          step.classList.remove("active", "completed");
+          if (index + 1 < currentStep) {
+            step.classList.add("completed");
+          } else if (index + 1 === currentStep) {
+            step.classList.add("active");
+          }
+        });
+
+        // Показываем/скрываем контент шагов
+        document.querySelectorAll(".form-step").forEach((step, index) => {
+          step.classList.toggle("active", index + 1 === currentStep);
+        });
+
+        // Обновляем summary на шаге 3
+        if (currentStep === 3) {
+          updateSummary();
+        }
+      }
+
+      function validateStep(step) {
+        switch (step) {
+          case 1:
+            if (!document.getElementById("eventSelect").value) {
+              alert("Пожалуйста, выберите мероприятие");
+              return false;
+            }
+            return true;
+          case 2:
+            if (!document.getElementById("userId").value) {
+              alert("Пожалуйста, введите ID пользователя");
+              return false;
+            }
+            return true;
+          default:
+            return true;
+        }
+      }
+
+      function updateSummary() {
+        document.getElementById("summaryEventName").textContent =
+          selectedEvent.name;
+        document.getElementById("summaryUserId").textContent =
+          document.getElementById("userId").value;
+        document.getElementById("summaryUserEmail").textContent =
+          document.getElementById("userEmail").value || "Не указан";
+        document.getElementById("summaryDate").textContent =
+          new Date().toLocaleString();
+      }
+
+      // Обработка формы
+      document
+        .getElementById("reserveForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const formData = {
+            event_id: selectedEvent.id,
+            user_id: document.getElementById("userId").value,
+            user_email: document.getElementById("userEmail").value,
+            notes: document.getElementById("userNotes").value,
+          };
+
+          try {
+            const response = await fetch("/api/bookings/reserve", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                event_id: formData.event_id,
+                user_id: formData.user_id,
+              }),
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+              showSuccess(data.data);
+            } else {
+              alert(`Ошибка: ${data.error}`);
+              currentStep = 1;
+              updateStepsUI();
+            }
+          } catch (error) {
+            alert("Ошибка соединения с сервером");
+            console.error("Booking error:", error);
+          }
+        });
+
+      function showSuccess(bookingData) {
+        document.querySelectorAll(".form-step").forEach((step) => {
+          step.classList.remove("active");
+        });
+
+        const successElement = document.getElementById("successAnimation");
+        const detailsElement = document.getElementById("bookingDetails");
+
+        detailsElement.innerHTML = `
+                <div style="text-align: left; background: var(--bg-color); padding: 20px; border-radius: 10px;">
+                    <div><strong>Номер бронирования:</strong> #${
+                      bookingData.id
+                    }</div>
+                    <div><strong>Мероприятие:</strong> ${
+                      selectedEvent.name
+                    }</div>
+                    <div><strong>ID пользователя:</strong> ${
+                      bookingData.user_id
+                    }</div>
+                    <div><strong>Дата создания:</strong> ${new Date(
+                      bookingData.created_at
+                    ).toLocaleString()}</div>
+                </div>
+            `;
+
+        successElement.classList.add("active");
+        document.getElementById("qrSection").classList.add("active");
+      }
+
+      function newBooking() {
+        // Сброс формы
+        document.getElementById("reserveForm").reset();
+        currentStep = 1;
+        selectedEvent = null;
+        updateStepsUI();
+        hideEventPreview();
+        document.getElementById("successAnimation").classList.remove("active");
+        document.getElementById("qrSection").classList.remove("active");
+      }
+
+      // Инициализация
+      document.addEventListener("DOMContentLoaded", function () {
+        loadEvents();
+        updateStepsUI();
+      });
+    </script>
+  </body>
+</html>

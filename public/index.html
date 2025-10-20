@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Система Бронирования Мест</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="header-actions">
+          <a href="/reserve.html" class="btn-primary">
+            🎫 Быстрое бронирование
+          </a>
+          <a href="/health.html"> 🩺 Статус системы </a>
+        </div>
+        <p>Бронируйте места на мероприятия онлайн</p>
+        <div class="header-stats">
+          <div class="stat">
+            <span class="stat-number" id="totalEvents">0</span>
+            <span class="stat-label">Мероприятий</span>
+          </div>
+          <div class="stat">
+            <span class="stat-number" id="totalBookings">0</span>
+            <span class="stat-label">Бронирований</span>
+          </div>
+          <div class="stat">
+            <span class="stat-number" id="availableSeats">0</span>
+            <span class="stat-label">Свободных мест</span>
+          </div>
+        </div>
+      </header>
+      <nav class="main-nav">
+        <button class="nav-btn active" data-section="booking">
+          Бронирование
+        </button>
+        <button class="nav-btn" data-section="events">Мероприятия</button>
+        <button class="nav-btn" data-section="bookings">
+          Мои бронирования
+        </button>
+        <button class="nav-btn" data-section="admin">Администрирование</button>
+        <button class="nav-btn" data-section="analytics">Аналитика</button>
+      </nav>
+      <div class="main-content">
+        <section id="booking-section" class="content-section active">
+          <h2>Забронировать место</h2>
+          <form id="bookingForm" class="booking-form">
+            <div class="form-group">
+              <label for="eventSelect">Выберите мероприятие:</label>
+              <select id="eventSelect" required>
+                <option value="">-- Выберите мероприятие --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="userId">Ваш ID пользователя:</label>
+              <input
+                type="text"
+                id="userId"
+                required
+                placeholder="Введите ваш ID"
+              />
+            </div>
+            <div class="form-group">
+              <label for="userEmail">Email (опционально):</label>
+              <input
+                type="email"
+                id="userEmail"
+                placeholder="email@example.com"
+              />
+            </div>
+            <button type="submit" class="btn-primary">
+              <span class="btn-text">Забронировать место</span>
+              <div class="btn-loading" style="display: none">⏳</div>
+            </button>
+          </form>
+          <div id="bookingResult" class="result-message"></div>
+          <div class="quick-booking">
+            <h3>Быстрое бронирование</h3>
+            <div class="quick-events" id="quickEvents"></div>
+          </div>
+        </section>
+        <section id="events-section" class="content-section">
+          <div class="section-header">
+            <h2>Все мероприятия</h2>
+            <div class="filters">
+              <select id="sortEvents">
+                <option value="name">По названию</option>
+                <option value="seats">По доступным местам</option>
+                <option value="date">По дате создания</option>
+              </select>
+              <input
+                type="text"
+                id="searchEvents"
+                placeholder="Поиск мероприятий..."
+              />
+            </div>
+          </div>
+          <div id="eventsList" class="events-grid"></div>
+        </section>
+        <section id="bookings-section" class="content-section">
+          <h2>Мои бронирования</h2>
+          <div class="search-bookings">
+            <input
+              type="text"
+              id="searchUserId"
+              placeholder="Введите ID пользователя"
+            />
+            <button id="searchBookingsBtn" class="btn-secondary">
+              Найти бронирования
+            </button>
+            <button id="clearSearchBtn" class="btn-outline">Очистить</button>
+          </div>
+          <div class="bookings-controls">
+            <button class="btn-filter active" data-filter="all">Все</button>
+            <button class="btn-filter" data-filter="active">Активные</button>
+            <button class="btn-filter" data-filter="past">Прошедшие</button>
+          </div>
+          <div id="userBookings" class="bookings-list">
+            <div class="empty-state">
+              <p>Введите ID пользователя чтобы найти бронирования</p>
+            </div>
+          </div>
+          <div class="export-section">
+            <h3>Экспорт данных</h3>
+            <button id="exportCsvBtn" class="btn-outline">CSV</button>
+            <button id="exportJsonBtn" class="btn-outline">JSON</button>
+          </div>
+        </section>
+        <section id="admin-section" class="content-section">
+          <h2>Управление мероприятиями</h2>
+          <div class="admin-actions">
+            <button id="createEventBtn" class="btn-primary">
+              Создать мероприятие
+            </button>
+            <button id="loadAllBookingsBtn" class="btn-secondary">
+              Все бронирования
+            </button>
+          </div>
+          <div class="create-event-form">
+            <h3>Создать новое мероприятие</h3>
+            <form id="createEventForm">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="eventName">Название мероприятия:</label>
+                  <input
+                    type="text"
+                    id="eventName"
+                    required
+                    placeholder="Техническая конференция"
+                  />
+                </div>
+                <div class="form-group">
+                  <label for="eventSeats">Количество мест:</label>
+                  <input
+                    type="number"
+                    id="eventSeats"
+                    required
+                    min="1"
+                    max="1000"
+                    value="50"
+                  />
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="eventDescription">Описание:</label>
+                <textarea
+                  id="eventDescription"
+                  placeholder="Описание мероприятия..."
+                  rows="3"
+                ></textarea>
+              </div>
+              <button type="submit" class="btn-primary">
+                Создать мероприятие
+              </button>
+            </form>
+          </div>
+          <div id="allBookings" class="admin-bookings"></div>
+        </section>
+        <section id="analytics-section" class="content-section">
+          <h2>Аналитика бронирований</h2>
+          <div class="analytics-grid">
+            <div class="analytics-card">
+              <h3>Статистика по мероприятиям</h3>
+              <div id="eventsStats" class="stats-container"></div>
+            </div>
+            <div class="analytics-card">
+              <h3>Активные пользователи</h3>
+              <div id="usersStats" class="stats-container"></div>
+            </div>
+            <div class="analytics-card">
+              <h3>Бронирования по дням</h3>
+              <div id="bookingsChart" class="chart-placeholder">
+                <p>График загрузки мероприятий</p>
+                <div class="chart-bars">
+                  <div class="chart-bar" style="height: 80%">
+                    <span>Пн</span>
+                  </div>
+                  <div class="chart-bar" style="height: 60%">
+                    <span>Вт</span>
+                  </div>
+                  <div class="chart-bar" style="height: 90%">
+                    <span>Ср</span>
+                  </div>
+                  <div class="chart-bar" style="height: 70%">
+                    <span>Чт</span>
+                  </div>
+                  <div class="chart-bar" style="height: 85%">
+                    <span>Пт</span>
+                  </div>
+                  <div class="chart-bar" style="height: 50%">
+                    <span>Сб</span>
+                  </div>
+                  <div class="chart-bar" style="height: 30%">
+                    <span>Вс</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <div class="footer-content">
+          <p>Система бронирования мест</p>
+          <div class="footer-links">
+            <span id="serverStatus" class="status-online">Сервер онлайн</span>
+            <span>Версия 1.0.0</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+    <div id="modal" class="modal">
+      <div class="modal-content">
+        <span class="close" id="closeModalBtn">&times;</span>
+        <div id="modalBody"></div>
+      </div>
+    </div>
+    <script src="script.js"></script>
+  </body>
+</html>
